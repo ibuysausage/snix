@@ -1,0 +1,21 @@
+[
+  {
+    "file": "main.c",
+    "arguments": [
+      "/nix/store/2kc8y3acq22x2s36q52haxkagvvkj8ag-gcc-wrapper-16.2.0/bin/gcc",
+      "-o",
+      "main",
+      "main.c",
+      "-std=c99",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-g",
+      "-D_DEFAULT_SOURCE",
+      "-D_XOPEN_SOURCE=600",
+      "-I/nix/store/2p7vp9456gk5dm1m2ndna3lgm7px6h8r-ncurses-6.6-dev/include"
+    ],
+    "directory": "/home/byte/nix-tool",
+    "output": "main"
+  }
+]
