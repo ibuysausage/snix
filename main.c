@@ -30,7 +30,7 @@ int main(void)
   char *rebuildCmd[] = { "just", "-f", "/etc/nixos/Justfile", "switch", NULL };
   char *updateCmd1[] = { "nix", "flake", "update", NULL };
   char *updateCmd2[] = { "git", "add", "flake.lock", NULL };
-  char *updateCmd3[] = { "git", "commit", "-m", "'Update flake.lock'", NULL };
+  char *updateCmd3[] = { "git", "commit", "-m", "Update flake.lock", NULL };
 
   initscr();
 
