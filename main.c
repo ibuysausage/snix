@@ -183,7 +183,7 @@ pid_t runCmd(char *argv[], const char *dir)
   pid_t pidBuf = fork();
   if(pidBuf == -1)
     {
-      exit(1);
+      exit(127);
     }
   else if(pidBuf == 0)
     {
