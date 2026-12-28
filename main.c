@@ -1,3 +1,5 @@
+// TODO: make ncurses not look like trash
+
 #include <menu.h>
 #include <ncurses.h>
 #include <stdio.h>
