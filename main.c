@@ -12,9 +12,7 @@
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
 
 char *choices[] = {
-  "Rebuild",
-  "Clean",
-  "Exit",
+  "Update", "Rebuild", "Update & Rebuild", "Clean", "Exit",
 };
 
 int main(void)
@@ -95,6 +93,89 @@ int main(void)
                   endwin();
 
                   waitpid(cleanPid, &status, 0);
+                  if(WIFEXITED(status))
+                    printf("just switch exited with %d\n",
+                           WEXITSTATUS(status));
+                }
+            }
+          else if(strcmp(curName, "Update") == 0)
+            {
+              pid_t cleanPid = fork();
+
+              if(cleanPid == -1)
+                {
+                  return 1;
+                }
+              else if(cleanPid == 0)
+                {
+                  execlp("just", "just", "-f", "/etc/nixos/Justfile",
+                         "flake-lock");
+                  perror("just flake-lock");
+                  _exit(1);
+                }
+              else
+                {
+                  asking = false;
+                  unpost_menu(menu);
+                  free_menu(menu);
+                  for(int i = 0; i < n_choices; ++i)
+                    free_item(items[i]);
+                  endwin();
+
+                  waitpid(cleanPid, &status, 0);
+                  if(WIFEXITED(status))
+                    printf("just flake-lock exited with %d\n",
+                           WEXITSTATUS(status));
+                }
+            }
+          else if(strcmp(curName, "Update & Rebuild") == 0)
+            {
+              pid_t cleanPid = fork();
+
+              if(cleanPid == -1)
+                {
+                  return 1;
+                }
+              else if(cleanPid == 0)
+                {
+                  execlp("just", "just", "-f", "/etc/nixos/Justfile",
+                         "flake-lock");
+                  perror("just flake-lock");
+                  _exit(1);
+                }
+              else
+                {
+                  asking = false;
+                  unpost_menu(menu);
+                  free_menu(menu);
+                  for(int i = 0; i < n_choices; ++i)
+                    free_item(items[i]);
+                  endwin();
+
+                  waitpid(cleanPid, &status, 0);
+                  if(WIFEXITED(status))
+                    printf("just flake-lock exited with %d\n",
+                           WEXITSTATUS(status));
+                }
+
+              pid_t pid2 = fork();
+
+              if(pid2 == -1)
+                {
+                  return 1;
+                }
+              else if(pid2 == 0)
+                {
+                  execlp("just", "just", "-f", "/etc/nixos/Justfile",
+                         "switch");
+                  perror("just switch");
+                  _exit(1);
+                }
+              else
+                {
+                  asking = false;
+
+                  waitpid(pid2, &status, 0);
                   if(WIFEXITED(status))
                     printf("just switch exited with %d\n",
                            WEXITSTATUS(status));
