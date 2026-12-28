@@ -1,9 +1,9 @@
 #include <menu.h>
 #include <ncurses.h>
-#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
@@ -66,7 +66,27 @@ int main(void)
           cur = current_item(menu);
           const char *curName = item_name(cur);
 
-          if(strcmp(curName, "Clean") == 0)
+          if(strcmp(curName, "Rebuild") == 0)
+            {
+              pid_t cleanPid = fork();
+
+              if(cleanPid == -1)
+                {
+                  return 1;
+                }
+              else if(cleanPid == 0)
+                {
+                  execlp("just", "just", "-f", "/etc/nixos/Justfile",
+                         "switch");
+                  perror("just switch");
+                  _exit(1);
+                }
+              else
+                {
+                  asking = false;
+                }
+            }
+          else if(strcmp(curName, "Clean") == 0)
             {
               pid_t cleanPid = fork();
 
@@ -77,12 +97,17 @@ int main(void)
               else if(cleanPid == 0)
                 {
                   execlp("nix-reaper", "nix-reaper", "clean");
+                  perror("nix-reaper");
                   _exit(1);
                 }
               else
                 {
                   asking = false;
                 }
+            }
+          else if(strcmp(curName, "Exit") == 0)
+            {
+              asking = false;
             }
           break;
         }
