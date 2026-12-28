@@ -1,5 +1,6 @@
 #include <menu.h>
 #include <ncurses.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -66,6 +67,7 @@ int main(void)
           cur = current_item(menu);
           const char *curName = item_name(cur);
 
+          int status;
           if(strcmp(curName, "Rebuild") == 0)
             {
               pid_t cleanPid = fork();
@@ -84,6 +86,16 @@ int main(void)
               else
                 {
                   asking = false;
+                  unpost_menu(menu);
+                  free_menu(menu);
+                  for(int i = 0; i < n_choices; ++i)
+                    free_item(items[i]);
+                  endwin();
+
+                  waitpid(cleanPid, &status, 0);
+                  if(WIFEXITED(status))
+                    printf("just switch exited with %d\n",
+                           WEXITSTATUS(status));
                 }
             }
           else if(strcmp(curName, "Clean") == 0)
@@ -103,6 +115,15 @@ int main(void)
               else
                 {
                   asking = false;
+                  unpost_menu(menu);
+                  free_menu(menu);
+                  for(int i = 0; i < n_choices; ++i)
+                    free_item(items[i]);
+                  endwin();
+
+                  waitpid(cleanPid, &status, 0);
+                  if(WIFEXITED(status))
+                    printf("nix-reaper exited with %d\n", WEXITSTATUS(status));
                 }
             }
           else if(strcmp(curName, "Exit") == 0)
@@ -114,11 +135,6 @@ int main(void)
       wrefresh(listwin);
     }
   while(asking);
-
-  unpost_menu(menu);
-  free_menu(menu);
-  for(int i = 0; i < n_choices; ++i)
-    free_item(items[i]);
 
   endwin();
   return 0;
