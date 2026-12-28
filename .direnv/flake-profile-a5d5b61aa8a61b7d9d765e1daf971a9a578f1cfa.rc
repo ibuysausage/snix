@@ -41,7 +41,7 @@ NIX_ENFORCE_NO_NATIVE='1'
 export NIX_ENFORCE_NO_NATIVE
 NIX_HARDENING_ENABLE='bindnow format fortify fortify3 libcxxhardeningfast pic relro stackclashprotection stackprotector strictflexarrays1 strictoverflow zerocallusedregs'
 export NIX_HARDENING_ENABLE
-NIX_LDFLAGS='-rpath /home/byte/nix-tool/outputs/out/lib  -L/nix/store/bqjm20hrkjmrpi41mlf3iw5rqxasmivf-ncurses-6.6/lib -L/nix/store/bqjm20hrkjmrpi41mlf3iw5rqxasmivf-ncurses-6.6/lib'
+NIX_LDFLAGS='-rpath /home/byte/ncurses-test/outputs/out/lib  -L/nix/store/bqjm20hrkjmrpi41mlf3iw5rqxasmivf-ncurses-6.6/lib -L/nix/store/bqjm20hrkjmrpi41mlf3iw5rqxasmivf-ncurses-6.6/lib'
 export NIX_LDFLAGS
 NIX_NO_SELF_RPATH='1'
 NIX_PKG_CONFIG_WRAPPER_TARGET_HOST_x86_64_unknown_linux_gnu='1'
@@ -142,7 +142,7 @@ name='nix-shell-env'
 export name
 nativeBuildInputs='/nix/store/b532kbnryf5cnyzrvbwvrzw0qp14vq5y-git-2.56.1 /nix/store/48cmfzclz0wjgxl32vi5cxlai4sn8hm9-bear-4.2.4 /nix/store/2p7vp9456gk5dm1m2ndna3lgm7px6h8r-ncurses-6.6-dev /nix/store/2kc8y3acq22x2s36q52haxkagvvkj8ag-gcc-wrapper-16.2.0 /nix/store/bzxfmabghc2vxzilkk9qwhd609l2vn4y-gnumake-4.4.1 /nix/store/2cskybzxw58p32k4cynb9qn7ys2b5jw6-pkg-config-wrapper-0.29.2 /nix/store/2p7vp9456gk5dm1m2ndna3lgm7px6h8r-ncurses-6.6-dev'
 export nativeBuildInputs
-out='/home/byte/nix-tool/outputs/out'
+out='/home/byte/ncurses-test/outputs/out'
 export out
 outputBin='out'
 outputDev='out'
@@ -173,7 +173,7 @@ preConfigurePhases=' updateAutotoolsGnuConfigScriptsPhase'
 declare -a preFixupHooks=('_moveToShare' '_multioutDocs' '_multioutDevs' )
 preferLocalBuild='1'
 export preferLocalBuild
-prefix='/home/byte/nix-tool/outputs/out'
+prefix='/home/byte/ncurses-test/outputs/out'
 declare -a propagatedBuildDepFiles=('propagated-build-build-deps' 'propagated-native-build-inputs' 'propagated-build-target-deps' )
 propagatedBuildInputs=''
 export propagatedBuildInputs

@@ -1,19 +1,24 @@
 #include <menu.h>
 #include <ncurses.h>
+#include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
 
 char *choices[] = {
-  "Choice 1",
-  "Coice 2",
-  "Choice 3",
+  "Rebuild",
+  "Clean",
+  "Exit",
 };
 
 int main(void)
 {
   WINDOW *listwin;
   ITEM **items;
+  ITEM *cur;
   MENU *menu;
   int n_choices, i, buf;
 
@@ -39,13 +44,16 @@ int main(void)
 
   items[n_choices] = (ITEM *)NULL;
   menu = new_menu((ITEM **)items);
+  menu_opts_off(menu, O_SHOWDESC);
   set_menu_win(menu, listwin);
   set_menu_sub(menu, derwin(listwin, 10, 10, 1, 1));
   post_menu(menu);
   wrefresh(listwin);
 
-  while((buf = getch()))
+  bool asking = true;
+  do
     {
+      buf = getch();
       switch(buf)
         {
         case KEY_DOWN:
@@ -54,16 +62,39 @@ int main(void)
         case KEY_UP:
           menu_driver(menu, REQ_UP_ITEM);
           break;
+        case 10:
+          cur = current_item(menu);
+          const char *curName = item_name(cur);
+
+          if(strcmp(curName, "Clean") == 0)
+            {
+              pid_t cleanPid = fork();
+
+              if(cleanPid == -1)
+                {
+                  return 1;
+                }
+              else if(cleanPid == 0)
+                {
+                  execlp("nix-reaper", "nix-reaper", "clean");
+                  _exit(1);
+                }
+              else
+                {
+                  asking = false;
+                }
+            }
+          break;
         }
       wrefresh(listwin);
     }
+  while(asking);
 
   unpost_menu(menu);
   free_menu(menu);
   for(int i = 0; i < n_choices; ++i)
     free_item(items[i]);
 
-  getch();
   endwin();
   return 0;
 }
