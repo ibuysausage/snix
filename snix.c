@@ -82,7 +82,7 @@ int main(void)
 
   menu_opts_off(menu, O_SHOWDESC);
   set_menu_win(menu, mainwin);
-  set_menu_sub(menu, derwin(mainwin, menuHeight, menuWidth, 1, 2)); // TODO, make var to perfectly shink.
+  set_menu_sub(menu, derwin(mainwin, menuHeight, menuWidth, 1, 2));
   set_menu_mark(menu, "");
 
   post_menu(menu);
@@ -115,67 +115,25 @@ int main(void)
           cur = current_item(menu);
           const char *curName = item_name(cur);
 
-          int status;
+          unpost_menu(menu);
+          free_menu(menu);
+          for(int i = 0; i < n_choices; ++i)
+            free_item(items[i]);
+          endwin();
+          asking = false;
+
           if(strcmp(curName, " Update Flake ") == 0)
             {
-              unpost_menu(menu);
-              free_menu(menu);
-              for(int i = 0; i < n_choices; ++i)
-                free_item(items[i]);
-              endwin();
-              asking = false;
-
-              pid_t cmdPid1 = runCmd(updateCmd1, nixosDir);
-
-              waitpid(cmdPid1, &status, 0);
-              if(WIFEXITED(status))
-                printf("nix flake update exited with %d\n",
-                       WEXITSTATUS(status));
-
-              pid_t cmdPid2 = runCmd(updateCmd2, nixosDir);
-              waitpid(cmdPid2, &status, 0);
-              if(WIFEXITED(status))
-                printf("git exited with %d\n", WEXITSTATUS(status));
-
-              pid_t cmdPid3 = runCmd(updateCmd3, nixosDir);
-              waitpid(cmdPid3, &status, 0);
-              if(WIFEXITED(status))
-                printf("git exited with %d\n", WEXITSTATUS(status));
+              runCmd(updateCmd1, nixosDir);
+              runCmd(updateCmd2, nixosDir);
+              runCmd(updateCmd3, nixosDir);
             }
           else if(strcmp(curName, " Rebuild System ") == 0)
-            {
-              unpost_menu(menu);
-              free_menu(menu);
-              for(int i = 0; i < n_choices; ++i)
-                free_item(items[i]);
-              endwin();
-              asking = false;
+            runCmd(rebuildCmd, nixosDir);
 
-              pid_t cmdPid = runCmd(rebuildCmd, nixosDir);
-
-              waitpid(cmdPid, &status, 0);
-              if(WIFEXITED(status))
-                printf("just exited with %d\n", WEXITSTATUS(status));
-            }
           else if(strcmp(curName, " Clean ") == 0)
-            {
-              unpost_menu(menu);
-              free_menu(menu);
-              for(int i = 0; i < n_choices; ++i)
-                free_item(items[i]);
-              endwin();
-              asking = false;
+            runCmd(cleanCmd, nixosDir);
 
-              pid_t cmdPid = runCmd(cleanCmd, nixosDir);
-
-              waitpid(cmdPid, &status, 0);
-              if(WIFEXITED(status))
-                printf("nix-reaper exited with %d\n", WEXITSTATUS(status));
-            }
-          else if(strcmp(curName, " Exit ") == 0)
-            {
-              asking = false;
-            }
           break;
         }
       wrefresh(mainwin);
@@ -188,6 +146,7 @@ int main(void)
 
 pid_t runCmd(char *argv[], const char *dir)
 {
+  int status;
   pid_t pidBuf = fork();
   if(pidBuf == -1)
     {
@@ -203,6 +162,11 @@ pid_t runCmd(char *argv[], const char *dir)
       execvp(argv[0], argv);
       perror(argv[0]);
       _exit(127);
+    }
+  else
+    {
+      waitpid(pidBuf, &status, 0);
+      if(WIFEXITED(status)) printf("%s exited with %d\n", argv[0], WEXITSTATUS(status));
     }
 
   return pidBuf;
