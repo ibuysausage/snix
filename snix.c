@@ -2,6 +2,7 @@
 
 #include <menu.h>
 #include <ncurses.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,6 +42,7 @@ int main(void)
 
   listwin = newwin(30, 80, 5, 10);
   keypad(listwin, TRUE);
+  set_escdelay(0);
   wborder(listwin, 0, 0, 0, 0, 0, 0, 0, 0);
   border(0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -70,6 +72,13 @@ int main(void)
           break;
         case KEY_UP:
           menu_driver(menu, REQ_UP_ITEM);
+          break;
+        case 27:
+          unpost_menu(menu);
+          free_menu(menu);
+          for(int i = 0; i < n_choices; ++i)
+            free_item(items[i]);
+          asking = false;
           break;
         case 10:
           cur = current_item(menu);
