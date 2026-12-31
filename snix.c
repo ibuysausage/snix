@@ -1,4 +1,10 @@
-// TODO: make actuall menu padding not space.
+// TODO: make actuall menu padding not space char.
+/* NOTE:
+ * Math works like
+ * divide x by 2 so starting is in middle
+ * x is div by 2 then subtracted by half of the width to offset it to left so it is centered
+ * not just starting in center.
+ */
 
 #include <menu.h>
 #include <ncurses.h>
@@ -22,7 +28,12 @@ int main(void)
   MENU *menu;
   int n_choices, i, buf;
   int y, x, menuHeight, menuWidth;
+
   bool asking = true;
+
+  char *nixosDir = getenv("NIX_DIR");
+  char hostname[50];
+  gethostname(hostname, sizeof(hostname));
 
   char *choices[] = {
     " Update Flake ",
@@ -30,13 +41,6 @@ int main(void)
     " Clean ",
     " Exit ",
   };
-
-  const char *nixosDir = "/etc/nixos";
-  char *cleanCmd[] = { "nix-reaper", "clean", NULL };
-  char *rebuildCmd[] = { "just", "-f", "/etc/nixos/Justfile", "switch", NULL };
-  char *updateCmd1[] = { "nix", "flake", "update", NULL };
-  char *updateCmd2[] = { "git", "add", "flake.lock", NULL };
-  char *updateCmd3[] = { "git", "commit", "-m", "Update flake.lock", NULL };
 
   // Calc final width of options.
   int choiceCount = sizeof(choices) / sizeof(choices[0]);
@@ -59,13 +63,58 @@ int main(void)
   curs_set(0);
   getmaxyx(stdscr, y, x);
 
+  border(0, 0, 0, 0, 0, 0, 0, 0);
+  refresh();
+
+  if(nixosDir == NULL)
+    {
+      int pHeight = 3;
+      int pWidth = x / 3;
+      int pStartY = y / 2 - pHeight / 2;
+      int pStartX = x / 2 - pWidth / 2;
+
+      char nixosDirBuf[200];
+      const char *dirPrompt = "NixOS config directory [/etc/nixos]:";
+
+      WINDOW *dirPromptWin = newwin(pHeight, pWidth, pStartY, pStartX);
+      wborder(dirPromptWin, 0, 0, 0, 0, 0, 0, 0, 0);
+      wrefresh(dirPromptWin);
+
+      mvprintw(pStartY - 1, x / 2 - (strlen(dirPrompt) / 2), "%s", dirPrompt);
+      refresh();
+
+      echo();
+      curs_set(1);
+      mvwgetstr(dirPromptWin, 1, 1, nixosDirBuf);
+      curs_set(0);
+      noecho();
+
+      if(nixosDirBuf[0] == '\0') strcpy(nixosDirBuf, "/etc/nixos");
+      nixosDir = nixosDirBuf;
+
+      move(pStartY - 1, x / 2 - (strlen(dirPrompt)));
+      clrtoeol();
+      border(0, 0, 0, 0, 0, 0, 0, 0);
+      refresh();
+
+      wclear(dirPromptWin);
+      wrefresh(dirPromptWin);
+      delwin(dirPromptWin);
+    }
+
+  char flakePath[100];
+  snprintf(flakePath, sizeof(flakePath), "%s#%s", nixosDir, hostname);
+
+  char *cleanCmd[] = { "nix-reaper", "clean", NULL };
+  char *rebuildCmd[] = { "sudo", "nixos-rebuild", "switch", "--flake", flakePath, "--print-build-logs", NULL };
+  char *updateCmd1[] = { "nix", "flake", "update", NULL };
+  char *updateCmd2[] = { "git", "add", "flake.lock", NULL };
+  char *updateCmd3[] = { "git", "commit", "-m", "Update flake.lock", NULL };
+
   mainwin = newwin(y, x / 6, 0, 0);
   keypad(mainwin, TRUE);
 
   wborder(mainwin, 0, 0, 0, 0, 0, 0, 0, 0);
-  border(0, 0, 0, 0, 0, 0, 0, 0);
-
-  refresh();
   wrefresh(mainwin);
 
   wattron(mainwin, A_STANDOUT);
@@ -89,7 +138,7 @@ int main(void)
   wrefresh(mainwin);
 
   char buf2[100];
-  sprintf(buf2, "%dx%d", x, y);
+  snprintf(buf2, sizeof(buf2), "%dx%d", x, y);
   int buf2len = strlen(buf2);
   mvprintw(1, (x - buf2len) / 2, "%s", buf2);
 
