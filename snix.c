@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -26,6 +27,7 @@ int main(void)
   ITEM **items;
   ITEM *cur;
   MENU *menu;
+  FILE *config;
   int n_choices, i, buf;
   int y, x, menuHeight, menuWidth;
 
@@ -68,38 +70,63 @@ int main(void)
 
   if(nixosDir == NULL)
     {
-      int pHeight = 3;
-      int pWidth = x / 3;
-      int pStartY = y / 2 - pHeight / 2;
-      int pStartX = x / 2 - pWidth / 2;
+      struct stat st;
+      char buf1[50];
+      char buf2[50];
+      snprintf(buf1, sizeof(buf1), "%s/.config", getenv("HOME"));
+      snprintf(buf2, sizeof(buf2), "%s/.config/snix", getenv("HOME"));
+      if(stat(buf1, &st) == -1) mkdir(buf1, 0700);
+      if(stat(buf2, &st) == -1) mkdir(buf2, 0700);
 
-      char nixosDirBuf[200];
-      const char *dirPrompt = "NixOS config directory [/etc/nixos]:";
+      char configPath[100];
+      snprintf(configPath, sizeof(configPath), "%s/config.txt", buf2);
+      if(access(configPath, F_OK) == 0)
+        {
+          char configContents[50];
+          config = fopen(configPath, "r");
+          if(fgets(configContents, sizeof(configContents), config) == NULL) exit(1);
+          fclose(config);
+          nixosDir = configContents;
+        }
+      else
+        {
+          int pHeight = 3;
+          int pWidth = x / 3;
+          int pStartY = y / 2 - pHeight / 2;
+          int pStartX = x / 2 - pWidth / 2;
 
-      WINDOW *dirPromptWin = newwin(pHeight, pWidth, pStartY, pStartX);
-      wborder(dirPromptWin, 0, 0, 0, 0, 0, 0, 0, 0);
-      wrefresh(dirPromptWin);
+          char nixosDirBuf[200];
+          const char *dirPrompt = "NixOS config directory [/etc/nixos]:";
 
-      mvprintw(pStartY - 1, x / 2 - (strlen(dirPrompt) / 2), "%s", dirPrompt);
-      refresh();
+          WINDOW *dirPromptWin = newwin(pHeight, pWidth, pStartY, pStartX);
+          wborder(dirPromptWin, 0, 0, 0, 0, 0, 0, 0, 0);
+          wrefresh(dirPromptWin);
 
-      echo();
-      curs_set(1);
-      mvwgetstr(dirPromptWin, 1, 1, nixosDirBuf);
-      curs_set(0);
-      noecho();
+          mvprintw(pStartY - 1, x / 2 - (strlen(dirPrompt) / 2), "%s", dirPrompt);
+          refresh();
 
-      if(nixosDirBuf[0] == '\0') strcpy(nixosDirBuf, "/etc/nixos");
-      nixosDir = nixosDirBuf;
+          echo();
+          curs_set(1);
+          mvwgetstr(dirPromptWin, 1, 1, nixosDirBuf);
+          curs_set(0);
+          noecho();
 
-      move(pStartY - 1, x / 2 - (strlen(dirPrompt)));
-      clrtoeol();
-      border(0, 0, 0, 0, 0, 0, 0, 0);
-      refresh();
+          if(nixosDirBuf[0] == '\0') strcpy(nixosDirBuf, "/etc/nixos");
+          nixosDir = nixosDirBuf;
 
-      wclear(dirPromptWin);
-      wrefresh(dirPromptWin);
-      delwin(dirPromptWin);
+          config = fopen(configPath, "w");
+          fprintf(config, "%s", nixosDir);
+          fclose(config);
+
+          move(pStartY - 1, x / 2 - (strlen(dirPrompt)));
+          clrtoeol();
+          border(0, 0, 0, 0, 0, 0, 0, 0);
+          refresh();
+
+          wclear(dirPromptWin);
+          wrefresh(dirPromptWin);
+          delwin(dirPromptWin);
+        }
     }
 
   char flakePath[100];
