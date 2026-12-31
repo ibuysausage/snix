@@ -186,30 +186,24 @@ int main(int argc, char *argv[])
 
   // Cmd panel & win init
   int cmdWinHeight = y / 3;
-  WINDOW *cmdUWin = newwin(cmdWinHeight, x / 4, 0, mainWinWidth);
-  WINDOW *cmdRWin = newwin(cmdWinHeight, x / 4, 5, mainWinWidth);
-  WINDOW *cmdCWin = newwin(cmdWinHeight, x / 4, 10, mainWinWidth);
+  int cmdWinStartX = x / 4;
+  int panelStartPos[] = { 0, 5, 10 };
 
-  wborder(cmdUWin, 0, 0, 0, 0, 0, 0, 0, 0);
-  wborder(cmdRWin, 0, 0, 0, 0, 0, 0, 0, 0);
-  wborder(cmdCWin, 0, 0, 0, 0, 0, 0, 0, 0);
+  WINDOW *cmdWin[choiceCount - 1];
+  PANEL *cmdPan[choiceCount - 1];
 
-  PANEL *cmdUPan = new_panel(cmdUWin);
-  PANEL *cmdRPan = new_panel(cmdRWin);
-  PANEL *cmdCPan = new_panel(cmdCWin);
-
-  set_item_userptr(items[0], cmdUPan);
-  set_item_userptr(items[1], cmdRPan);
-  set_item_userptr(items[2], cmdCPan);
-
-  // mvwprintw(cmdCWin, 1, 1, "HIII HIIH IHIH IH IHI HI");
-
+  for(int i = 0; i < choiceCount - 1; ++i)
+    {
+      cmdWin[i] = newwin(cmdWinHeight, cmdWinStartX, panelStartPos[i], mainWinWidth);
+      wborder(cmdWin[i], 0, 0, 0, 0, 0, 0, 0, 0);
+      cmdPan[i] = new_panel(cmdWin[i]);
+      set_item_userptr(items[i], cmdPan[i]);
+      wrefresh(cmdWin[i]);
+    }
   update_panels();
   doupdate();
 
-  wrefresh(cmdUWin);
-  wrefresh(cmdRWin);
-  wrefresh(cmdCWin);
+  // mvwprintw(cmdCWin, 1, 1, "HIII HIIH IHIH IH IHI HI");
 
   // Menu logic
   do
@@ -219,11 +213,27 @@ int main(int argc, char *argv[])
         {
         case KEY_DOWN:
           menu_driver(menu, REQ_DOWN_ITEM);
-          top_panel(item_userptr(current_item(menu)));
-          update_panels();
-          doupdate();
+          if(strcmp(item_name(current_item(menu)), " Exit ") == 0)
+            {
+              for(int i = 0; i < choiceCount - 1; ++i)
+                hide_panel(cmdPan[i]);
+              doupdate();
+            }
+          else
+            {
+              top_panel(item_userptr(current_item(menu)));
+              update_panels();
+              doupdate();
+            }
+
           break;
         case KEY_UP:
+          if(strcmp(item_name(current_item(menu)), " Exit ") == 0)
+            {
+              for(int i = 0; i < choiceCount - 1; ++i)
+                show_panel(cmdPan[i]);
+              doupdate();
+            }
           menu_driver(menu, REQ_UP_ITEM);
           top_panel(item_userptr(current_item(menu)));
           update_panels();
@@ -234,6 +244,13 @@ int main(int argc, char *argv[])
           free_menu(menu);
           for(int i = 0; i < n_choices; ++i)
             free_item(items[i]);
+
+          for(int i = 0; i < choiceCount - 1; ++i)
+            {
+              del_panel(cmdPan[i]);
+              delwin(cmdWin[i]);
+            }
+
           asking = false;
           break;
         case 10:
@@ -245,14 +262,11 @@ int main(int argc, char *argv[])
           for(int i = 0; i < n_choices; ++i)
             free_item(items[i]);
 
-          del_panel(cmdUPan);
-          del_panel(cmdRPan);
-          del_panel(cmdCPan);
-
-          delwin(cmdUWin);
-          delwin(cmdRWin);
-          delwin(cmdCWin);
-
+          for(int i = 0; i < choiceCount - 1; ++i)
+            {
+              del_panel(cmdPan[i]);
+              delwin(cmdWin[i]);
+            }
           endwin();
           asking = false;
 
