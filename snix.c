@@ -8,6 +8,7 @@
 
 #include <menu.h>
 #include <ncurses.h>
+#include <panel.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,8 +22,19 @@
 
 int runCmd(char *argv[], const char *dir);
 
-int main(void)
+int main(int argc, char *argv[])
 {
+  char *version = "v0982921";
+  if(argc > 1)
+    {
+      if(strcmp(argv[1], "-v") == 0 || strcmp(argv[1], "--version") == 0)
+        printf("snix, %s\n", version);
+      else
+        printf("Usage:  snix [tags]\n"
+               "  --version/-v  print version\n");
+      return 0;
+    }
+
   WINDOW *mainwin;
   ITEM **items;
   ITEM *cur;
