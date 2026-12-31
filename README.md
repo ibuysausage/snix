@@ -14,3 +14,5 @@ the only things to make work are path and rebuild cmd. also need the stupid nix-
 that was made by an llm</br>
 don't worry i will rewrite that soon.</br>
 only had llm do it because making a clean tool was not top priority.
+
+if ```NIX_DIR``` is not set you will be prompted and a cache will be made in ```~/.config/snix```
