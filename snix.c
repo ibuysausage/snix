@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
       return 0;
     }
 
-  WINDOW *mainwin;
+  WINDOW *mainWin;
   ITEM **items;
   ITEM *cur;
   MENU *menu;
@@ -150,16 +150,24 @@ int main(int argc, char *argv[])
   char *updateCmd2[] = { "git", "add", "flake.lock", NULL };
   char *updateCmd3[] = { "git", "commit", "-m", "Update flake.lock", NULL };
 
-  mainwin = newwin(y, x / 6, 0, 0);
-  keypad(mainwin, TRUE);
+  // Print screen dimensions
+  char buf2[100];
+  snprintf(buf2, sizeof(buf2), "%dx%d", x, y);
+  int buf2len = strlen(buf2);
+  mvprintw(1, (x - buf2len) / 2, "%s", buf2);
 
-  wborder(mainwin, 0, 0, 0, 0, 0, 0, 0, 0);
-  wrefresh(mainwin);
+  int mainWinWidth = x / 6;
 
-  wattron(mainwin, A_STANDOUT);
-  mvwprintw(mainwin, y - 2, 2, " ESC - exit ");
-  wattroff(mainwin, A_STANDOUT);
+  // Main select window init
+  mainWin = newwin(y, mainWinWidth, 0, 0);
+  wborder(mainWin, 0, 0, 0, 0, 0, 0, 0, 0);
+  keypad(mainWin, TRUE);
 
+  wattron(mainWin, A_STANDOUT);
+  mvwprintw(mainWin, y - 2, 2, " ESC - exit ");
+  wattroff(mainWin, A_STANDOUT);
+
+  // Menu init
   n_choices = ARRAY_SIZE(choices);
   items = (ITEM **)calloc(n_choices + 1, sizeof(ITEM *));
   for(i = 0; i < n_choices; ++i)
@@ -169,18 +177,41 @@ int main(int argc, char *argv[])
   menu = new_menu((ITEM **)items);
 
   menu_opts_off(menu, O_SHOWDESC);
-  set_menu_win(menu, mainwin);
-  set_menu_sub(menu, derwin(mainwin, menuHeight, menuWidth, 1, 2));
+  set_menu_win(menu, mainWin);
+  set_menu_sub(menu, derwin(mainWin, menuHeight, menuWidth, 1, 2));
   set_menu_mark(menu, "");
 
   post_menu(menu);
-  wrefresh(mainwin);
+  wrefresh(mainWin);
 
-  char buf2[100];
-  snprintf(buf2, sizeof(buf2), "%dx%d", x, y);
-  int buf2len = strlen(buf2);
-  mvprintw(1, (x - buf2len) / 2, "%s", buf2);
+  // Cmd panel & win init
+  int cmdWinHeight = y / 3;
+  WINDOW *cmdUWin = newwin(cmdWinHeight, x / 4, 0, mainWinWidth);
+  WINDOW *cmdRWin = newwin(cmdWinHeight, x / 4, 5, mainWinWidth);
+  WINDOW *cmdCWin = newwin(cmdWinHeight, x / 4, 10, mainWinWidth);
 
+  wborder(cmdUWin, 0, 0, 0, 0, 0, 0, 0, 0);
+  wborder(cmdRWin, 0, 0, 0, 0, 0, 0, 0, 0);
+  wborder(cmdCWin, 0, 0, 0, 0, 0, 0, 0, 0);
+
+  PANEL *cmdUPan = new_panel(cmdUWin);
+  PANEL *cmdRPan = new_panel(cmdRWin);
+  PANEL *cmdCPan = new_panel(cmdCWin);
+
+  set_item_userptr(items[0], cmdUPan);
+  set_item_userptr(items[1], cmdRPan);
+  set_item_userptr(items[2], cmdCPan);
+
+  // mvwprintw(cmdCWin, 1, 1, "HIII HIIH IHIH IH IHI HI");
+
+  update_panels();
+  doupdate();
+
+  wrefresh(cmdUWin);
+  wrefresh(cmdRWin);
+  wrefresh(cmdCWin);
+
+  // Menu logic
   do
     {
       buf = getch();
@@ -188,9 +219,15 @@ int main(int argc, char *argv[])
         {
         case KEY_DOWN:
           menu_driver(menu, REQ_DOWN_ITEM);
+          top_panel(item_userptr(current_item(menu)));
+          update_panels();
+          doupdate();
           break;
         case KEY_UP:
           menu_driver(menu, REQ_UP_ITEM);
+          top_panel(item_userptr(current_item(menu)));
+          update_panels();
+          doupdate();
           break;
         case 27:
           unpost_menu(menu);
@@ -207,6 +244,15 @@ int main(int argc, char *argv[])
           free_menu(menu);
           for(int i = 0; i < n_choices; ++i)
             free_item(items[i]);
+
+          del_panel(cmdUPan);
+          del_panel(cmdRPan);
+          del_panel(cmdCPan);
+
+          delwin(cmdUWin);
+          delwin(cmdRWin);
+          delwin(cmdCWin);
+
           endwin();
           asking = false;
 
@@ -224,7 +270,7 @@ int main(int argc, char *argv[])
 
           break;
         }
-      wrefresh(mainwin);
+      wrefresh(mainWin);
     }
   while(asking);
 
