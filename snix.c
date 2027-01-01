@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
+#define GREEN 1
 
 int runCmd(char *argv[], const char *dir);
 
@@ -68,6 +69,9 @@ int main(int argc, char *argv[])
   menuHeight = choiceCount;
 
   initscr();
+  start_color();
+  use_default_colors();
+  init_pair(1, COLOR_GREEN, -1);
 
   cbreak();
   noecho();
@@ -185,9 +189,9 @@ int main(int argc, char *argv[])
   wrefresh(mainWin);
 
   // Cmd panel & win init
-  int cmdWinHeight = y / 3;
+  int cmdWinHeight = y / 5;
   int cmdWinStartX = x / 4;
-  int panelStartPos[] = { 0, 5, 10 };
+  int panelStartPos[] = { 0, 1, 2 };
 
   WINDOW *cmdWin[choiceCount - 1];
   PANEL *cmdPan[choiceCount - 1];
@@ -198,46 +202,45 @@ int main(int argc, char *argv[])
       wborder(cmdWin[i], 0, 0, 0, 0, 0, 0, 0, 0);
       cmdPan[i] = new_panel(cmdWin[i]);
       set_item_userptr(items[i], cmdPan[i]);
-      wrefresh(cmdWin[i]);
+      hide_panel(cmdPan[i]);
     }
+
+  // Print cmd to panels
+  char buf1[100];
+  snprintf(buf1, sizeof(buf1), "%s#%s", nixosDir, hostname);
+
+  for(int i = 0; i < choiceCount - 1; ++i)
+    wattron(cmdWin[i], COLOR_PAIR(GREEN));
+  mvwprintw(cmdWin[0], 1, 1, "nix flake update");
+  mvwprintw(cmdWin[0], 2, 1, "git add %s/flake.lock", nixosDir);
+  mvwprintw(cmdWin[0], 3, 1, "git -C %s commit -m 'Update flake.lock'", nixosDir);
+  mvwprintw(cmdWin[1], 1, 1, "sudo nixos-rebuild --flake %s --print-build-logs", buf1);
+  mvwprintw(cmdWin[2], 1, 1, "nix-reaper clean");
+  for(int i = 0; i < choiceCount - 1; ++i)
+    wattroff(cmdWin[i], COLOR_PAIR(GREEN));
+
   update_panels();
   doupdate();
 
-  // mvwprintw(cmdCWin, 1, 1, "HIII HIIH IHIH IH IHI HI");
-
   // Menu logic
+  // All panels are hidden by default.
+  // on every item change panel is hidden to prevent multiple showing.
   do
     {
+      show_panel(item_userptr(current_item(menu)));
+      update_panels();
+      doupdate();
+
       buf = getch();
       switch(buf)
         {
         case KEY_DOWN:
+          hide_panel(item_userptr(current_item(menu)));
           menu_driver(menu, REQ_DOWN_ITEM);
-          if(strcmp(item_name(current_item(menu)), " Exit ") == 0)
-            {
-              for(int i = 0; i < choiceCount - 1; ++i)
-                hide_panel(cmdPan[i]);
-              doupdate();
-            }
-          else
-            {
-              top_panel(item_userptr(current_item(menu)));
-              update_panels();
-              doupdate();
-            }
-
           break;
         case KEY_UP:
-          if(strcmp(item_name(current_item(menu)), " Exit ") == 0)
-            {
-              for(int i = 0; i < choiceCount - 1; ++i)
-                show_panel(cmdPan[i]);
-              doupdate();
-            }
+          hide_panel(item_userptr(current_item(menu)));
           menu_driver(menu, REQ_UP_ITEM);
-          top_panel(item_userptr(current_item(menu)));
-          update_panels();
-          doupdate();
           break;
         case 27:
           unpost_menu(menu);
@@ -249,6 +252,7 @@ int main(int argc, char *argv[])
             {
               del_panel(cmdPan[i]);
               delwin(cmdWin[i]);
+              delwin(mainWin);
             }
 
           asking = false;
@@ -266,6 +270,7 @@ int main(int argc, char *argv[])
             {
               del_panel(cmdPan[i]);
               delwin(cmdWin[i]);
+              delwin(mainWin);
             }
           endwin();
           asking = false;
