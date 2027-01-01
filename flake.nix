@@ -1,8 +1,8 @@
 {
-  description = "nix-tool flake.nix";
+  description = "Flake for snix :)";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
   };
 
   outputs = {
@@ -27,9 +27,13 @@
           pkgs.gnumake
           pkgs.pkg-config
           pkgs.ncurses
+          pkgs.inih
         ];
 
-        buildInputs = [pkgs.ncurses];
+        buildInputs = [
+          pkgs.ncurses
+          pkgs.inih
+        ];
       };
   };
 }

@@ -1,6 +1,6 @@
 CC := gcc
-CFLAGS := -std=c99 -Wall -Wextra -Werror -g $(shell pkg-config --cflags ncurses panel menu)
-LDLIBS := $(shell pkg-config --libs ncurses panel menu)
+CFLAGS := -std=c99 -Wall -Wextra -Werror -g -DINI_STOP_ON_FIRST_ERROR=1 $(shell pkg-config --cflags ncurses panel menu inih)
+LDLIBS := $(shell pkg-config --libs ncurses panel menu inih)
 
 TARGETS := snix
 

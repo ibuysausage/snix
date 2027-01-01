@@ -6,6 +6,7 @@
  * not just starting in center.
  */
 
+#include <ini.h>
 #include <menu.h>
 #include <ncurses.h>
 #include <panel.h>
@@ -19,9 +20,16 @@
 #include <unistd.h>
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
+#define MATCH(s, n) strcmp(section, s) == 0 && strcmp(name, n) == 0
 #define GREEN 1
 
+typedef struct configuration
+{
+  const char *iniNixDir;
+} configuration;
+
 int runCmd(char *argv[], const char *dir);
+static int handler(void *user, const char *section, const char *name, const char *value);
 
 int main(int argc, char *argv[])
 {
@@ -41,12 +49,13 @@ int main(int argc, char *argv[])
   ITEM *cur;
   MENU *menu;
   FILE *config;
+  configuration loadedIni;
   int n_choices, i, buf;
   int y, x, menuHeight, menuWidth;
 
   bool asking = true;
 
-  char *nixosDir = getenv("NIX_DIR");
+  char *nixDir = getenv("NIX_DIR");
   char hostname[50];
   gethostname(hostname, sizeof(hostname));
 
@@ -84,7 +93,7 @@ int main(int argc, char *argv[])
   border(0, 0, 0, 0, 0, 0, 0, 0);
   refresh();
 
-  if(nixosDir == NULL)
+  if(nixDir == NULL)
     {
       struct stat st;
       char buf1[50];
@@ -95,14 +104,11 @@ int main(int argc, char *argv[])
       if(stat(buf2, &st) == -1) mkdir(buf2, 0700);
 
       char configPath[100];
-      snprintf(configPath, sizeof(configPath), "%s/config.txt", buf2);
+      snprintf(configPath, sizeof(configPath), "%s/config.ini", buf2);
       if(access(configPath, F_OK) == 0)
         {
-          char configContents[50];
-          config = fopen(configPath, "r");
-          if(fgets(configContents, sizeof(configContents), config) == NULL) exit(1);
-          fclose(config);
-          nixosDir = configContents;
+          ini_parse(configPath, handler, &loadedIni);
+          nixDir = (char *)loadedIni.iniNixDir;
         }
       else
         {
@@ -111,7 +117,7 @@ int main(int argc, char *argv[])
           int pStartY = y / 2 - pHeight / 2;
           int pStartX = x / 2 - pWidth / 2;
 
-          char nixosDirBuf[200];
+          char nixDirBuf[200];
           const char *dirPrompt = "NixOS config directory [/etc/nixos]:";
 
           WINDOW *dirPromptWin = newwin(pHeight, pWidth, pStartY, pStartX);
@@ -123,15 +129,15 @@ int main(int argc, char *argv[])
 
           echo();
           curs_set(1);
-          mvwgetstr(dirPromptWin, 1, 1, nixosDirBuf);
+          mvwgetstr(dirPromptWin, 1, 1, nixDirBuf);
           curs_set(0);
           noecho();
 
-          if(nixosDirBuf[0] == '\0') strcpy(nixosDirBuf, "/etc/nixos");
-          nixosDir = nixosDirBuf;
+          if(nixDirBuf[0] == '\0') strcpy(nixDirBuf, "/etc/nixos");
+          nixDir = nixDirBuf;
 
           config = fopen(configPath, "w");
-          fprintf(config, "%s", nixosDir);
+          fprintf(config, "[general]\nnixDir = %s", nixDir);
           fclose(config);
 
           move(pStartY - 1, x / 2 - (strlen(dirPrompt)));
@@ -146,7 +152,7 @@ int main(int argc, char *argv[])
     }
 
   char flakePath[100];
-  snprintf(flakePath, sizeof(flakePath), "%s#%s", nixosDir, hostname);
+  snprintf(flakePath, sizeof(flakePath), "%s#%s", nixDir, hostname);
 
   char *cleanCmd[] = { "nix-reaper", "clean", NULL };
   char *rebuildCmd[] = { "sudo", "nixos-rebuild", "switch", "--flake", flakePath, "--print-build-logs", NULL };
@@ -207,13 +213,13 @@ int main(int argc, char *argv[])
 
   // Print cmd to panels
   char buf1[100];
-  snprintf(buf1, sizeof(buf1), "%s#%s", nixosDir, hostname);
+  snprintf(buf1, sizeof(buf1), "%s#%s", nixDir, hostname);
 
   for(int i = 0; i < choiceCount - 1; ++i)
     wattron(cmdWin[i], COLOR_PAIR(GREEN));
   mvwprintw(cmdWin[0], 1, 1, "nix flake update");
-  mvwprintw(cmdWin[0], 2, 1, "git add %s/flake.lock", nixosDir);
-  mvwprintw(cmdWin[0], 3, 1, "git -C %s commit -m 'Update flake.lock'", nixosDir);
+  mvwprintw(cmdWin[0], 2, 1, "git add %s/flake.lock", nixDir);
+  mvwprintw(cmdWin[0], 3, 1, "git -C %s commit -m 'Update flake.lock'", nixDir);
   mvwprintw(cmdWin[1], 1, 1, "sudo nixos-rebuild --flake %s --print-build-logs", buf1);
   mvwprintw(cmdWin[2], 1, 1, "nix-reaper clean");
   for(int i = 0; i < choiceCount - 1; ++i)
@@ -277,15 +283,15 @@ int main(int argc, char *argv[])
 
           if(strcmp(curName, " Update Flake ") == 0)
             {
-              runCmd(updateCmd1, nixosDir);
-              runCmd(updateCmd2, nixosDir);
-              runCmd(updateCmd3, nixosDir);
+              runCmd(updateCmd1, nixDir);
+              runCmd(updateCmd2, nixDir);
+              runCmd(updateCmd3, nixDir);
             }
           else if(strcmp(curName, " Rebuild System ") == 0)
-            runCmd(rebuildCmd, nixosDir);
+            runCmd(rebuildCmd, nixDir);
 
           else if(strcmp(curName, " Clean ") == 0)
-            runCmd(cleanCmd, nixosDir);
+            runCmd(cleanCmd, nixDir);
 
           break;
         }
@@ -323,4 +329,19 @@ pid_t runCmd(char *argv[], const char *dir)
     }
 
   return pidBuf;
+}
+
+static int handler(void *user, const char *section, const char *name,
+                   const char *value)
+{
+  configuration *pconfig = (configuration *)user;
+  if(MATCH("general", "nixDir"))
+    {
+      pconfig->iniNixDir = strdup(value);
+    }
+  else
+    {
+      return 0; /* unknown section/name, error */
+    }
+  return 1;
 }
